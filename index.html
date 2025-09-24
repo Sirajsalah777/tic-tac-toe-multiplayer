@@ -1,0 +1,105 @@
+<style>
+    body {
+        font-family: 'Orbitron', sans-serif;
+        background: #2c1654;
+        color: #FFE81F;
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .container {
+        background: #1a0e33;
+        padding: 15px;
+        border-radius: 10px;
+        width: 90%;
+        max-width: 400px;
+        text-align: center;
+    }
+
+    h1 {
+        font-size: 1.5em;
+        margin: 10px 0;
+        color: #FFE81F;
+    }
+
+    .join-form {
+        margin: 15px 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        align-items: center;
+    }
+
+    input {
+        width: 80%;
+        padding: 8px;
+        border: 1px solid #FFE81F;
+        border-radius: 5px;
+        background: #2c1654;
+        color: #FFE81F;
+    }
+
+    button {
+        width: 80%;
+        padding: 8px;
+        background: #FFE81F;
+        color: #2c1654;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+
+    .status {
+        margin: 10px 0;
+        padding: 5px;
+        color: #FFE81F;
+    }
+
+    .board {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5px;
+        margin: 15px auto;
+        max-width: 300px;
+    }
+
+    .cell {
+        aspect-ratio: 1;
+        background: #2c1654;
+        border: 1px solid #FFE81F;
+        border-radius: 5px;
+        font-size: 1.8em;
+        color: #FFE81F;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .cell.X {
+        color: #ff4444;
+    }
+
+    .cell.O {
+        color: #44ff44;
+    }
+
+    @media (max-width: 400px) {
+        .container {
+            width: 95%;
+            padding: 10px;
+        }
+        
+        .board {
+            max-width: 250px;
+        }
+        
+        .cell {
+            font-size: 1.5em;
+        }
+    }
+</style> 

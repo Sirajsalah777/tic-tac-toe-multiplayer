@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background: #2c1654;
+            color: #FFE81F;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: #1a0e33;
+            padding: 15px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 1.5em;
+            margin: 10px 0;
+            color: #FFE81F;
+        }
+
+        .join-form {
+            margin: 15px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+        }
+
+        input {
+            width: 80%;
+            padding: 8px;
+            border: 1px solid #FFE81F;
+            border-radius: 5px;
+            background: #2c1654;
+            color: #FFE81F;
+        }
+
+        button {
+            width: 80%;
+            padding: 8px;
+            background: #FFE81F;
+            color: #2c1654;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .status {
+            margin: 10px 0;
+            padding: 5px;
+            color: #FFE81F;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            margin: 15px auto;
+            max-width: 300px;
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            background: #2c1654;
+            border: 1px solid #FFE81F;
+            border-radius: 5px;
+            font-size: 1.8em;
+            color: #FFE81F;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cell.X {
+            color: #ff4444;
+        }
+
+        .cell.O {
+            color: #44ff44;
+        }
+
+        @media (max-width: 400px) {
+            .container {
+                width: 95%;
+                padding: 10px;
+            }
+            
+            .board {
+                max-width: 250px;
+            }
+            
+            .cell {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Tic-Tac-Toe</h1>
+        
+        <div class="join-form">
+            <input type="text" id="roomId" placeholder="ID de la salle">
+            <button id="joinBtn">Rejoindre la partie</button>
+        </div>
+
+        <div class="status" id="status">En attente de connexion...</div>
+
+        <div class="board" id="board">
+            <button class="cell" data-index="0"></button>
+            <button class="cell" data-index="1"></button>
+            <button class="cell" data-index="2"></button>
+            <button class="cell" data-index="3"></button>
+            <button class="cell" data-index="4"></button>
+            <button class="cell" data-index="5"></button>
+            <button class="cell" data-index="6"></button>
+            <button class="cell" data-index="7"></button>
+            <button class="cell" data-index="8"></button>
+        </div>
+
+        <button id="restartBtn" disabled>Redémarrer</button>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let currentPlayer = '';
+        let gameActive = false;
+
+        const cells = document.querySelectorAll('.cell');
+        const status = document.getElementById('status');
+        const joinBtn = document.getElementById('joinBtn');
+        const roomIdInput = document.getElementById('roomId');
+        const restartBtn = document.getElementById('restartBtn');
+        let currentRoom = '';
+
+        joinBtn.addEventListener('click', () => {
+            const roomId = roomIdInput.value.trim();
+            if (roomId) {
+                currentRoom = roomId;
+                socket.emit('joinGame', roomId);
+                joinBtn.disabled = true;
+                roomIdInput.disabled = true;
+            }
+        });
+
+        socket.on('playerAssigned', (player) => {
+            currentPlayer = player;
+            status.textContent = `Vous êtes le joueur ${player}. En attente d'un autre joueur...`;
+            status.classList.add('waiting');
+        });
+
+        socket.on('roomFull', () => {
+            status.textContent = 'Cette salle est pleine. Veuillez essayer une autre salle.';
+            joinBtn.disabled = false;
+            roomIdInput.disabled = false;
+        });
+
+        socket.on('gameStart', ({ board, currentPlayer: activePlayer }) => {
+            gameActive = true;
+            updateBoard(board);
+            updateStatus(activePlayer);
+            restartBtn.disabled = false;
+        });
+
+        socket.on('gameUpdate', ({ board, currentPlayer: activePlayer, winner, isDraw }) => {
+            updateBoard(board);
+            if (winner) {
+                status.textContent = `Le joueur ${winner} a gagné!`;
+                status.classList.add('winner');
+                gameActive = false;
+            } else if (isDraw) {
+                status.textContent = 'Match nul!';
+                gameActive = false;
+            } else {
+                updateStatus(activePlayer);
+            }
+        });
+
+        socket.on('playerDisconnected', () => {
+            status.textContent = 'L\'autre joueur s\'est déconnecté.';
+            gameActive = false;
+            restartBtn.disabled = true;
+        });
+
+        socket.on('gameRestart', ({ board, currentPlayer: activePlayer }) => {
+            gameActive = true;
+            status.classList.remove('winner');
+            updateBoard(board);
+            updateStatus(activePlayer);
+        });
+
+        cells.forEach(cell => {
+            cell.addEventListener('click', () => {
+                if (gameActive && cell.textContent === '') {
+                    const index = cell.dataset.index;
+                    socket.emit('makeMove', { roomId: currentRoom, index: parseInt(index) });
+                }
+            });
+        });
+
+        restartBtn.addEventListener('click', () => {
+            socket.emit('restartGame', currentRoom);
+        });
+
+        function updateBoard(board) {
+            cells.forEach((cell, index) => {
+                cell.textContent = board[index] || '';
+                cell.className = 'cell' + (board[index] ? ` ${board[index]}` : '');
+            });
+        }
+
+        function updateStatus(activePlayer) {
+            status.textContent = activePlayer === currentPlayer ? 
+                'C\'est votre tour!' : 
+                `Au tour du joueur ${activePlayer}`;
+            status.className = 'status' + (activePlayer === currentPlayer ? ' current-turn' : '');
+        }
+    </script>
+</body>
+</html>
